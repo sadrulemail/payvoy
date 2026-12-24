@@ -2,20 +2,25 @@
 
 ## The parts
 
-```
- browser ──► nginx ──► web app (static files)
-                  └──► API (Fastify) ──► PostgreSQL
-                          │
-                          ├── indexer: reads what the contracts did and writes the books
-                          ├── keeper: does what is due
-                          ├── anchor job: Merkle roots of the public record
-                          └──► EVM chain: one account per customer, Settlement, FxDesk, MilestoneEscrow,
-                                          Screening, AuditAnchor
-```
+![Three layers. On your devices: people, programs and anybody who checks a receipt. On Payvoy's server: web app and API, sender, keeper, indexer and PostgreSQL. On the chain: the company's account with the contracts it calls. Signed orders go down, what really happened comes back up through the indexer, and one line leads past the server.](diagrams/overview.svg)
 
 The contracts decide everything that moves money. The database holds what does not belong on a public chain (names,
 texts, files) and the books. Nothing counts as paid because the API sent it. It counts once the indexer has read it from a
 block.
+
+The colours mean the same in all drawings. Yellow is what customers hold or decide: devices, keys, signatures, the account,
+what to show to others. Grey is Payvoy's server. Violet is what all share on the chain, and what is settled there.
+
+nginx hands out the web app and passes `/v1`, `/mcp`, `/docs` and `/health` on to the API. The API is one Node process, and
+these jobs run inside it:
+
+| Job      | When                                              | What it does                                                                                           |
+| -------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Sender   | At once, one transaction after the other          | Sends what has been signed and pays the network's fee with the server's key                            |
+| Indexer  | After every transaction sent, and every 5 seconds | Reads the events of the contracts and writes the books                                                 |
+| Keeper   | Every 5 seconds                                   | Planned payments, the rest of pay runs, money at invoice addresses, escrow deadlines, conversion rules |
+| Webhooks | Every 5 seconds                                   | Delivers signed messages. A failed one is tried up to 8 times, with longer and longer waits            |
+| Anchor   | Every minute                                      | Writes the Merkle root of the new entries in the public record to the chain                            |
 
 | Package         | Job                                                                                                               |
 | --------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -26,10 +31,13 @@ block.
 
 ## The contracts
 
+![On the left what each company has for itself: CompanyAccount and AccountRules, two contracts with one storage, made by AccountFactory and helped by SignatureVerifier. On the right what all companies share: FxDesk, MilestoneEscrow and Settlement, which all ask Screening, and AuditAnchor, which stands alone. Outside: price feeds, a block list if one is named, and the coins.](diagrams/contracts.svg)
+
 | Contract                          | Job                                                                                                                     |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `CompanyAccount` + `AccountRules` | Keys, rights, approval rules, address book, mandates, pay runs. Two halves with one storage, because of the 24 KB limit |
 | `AccountFactory`                  | Creates accounts as small copies at an address that depends on their first keys and rules                               |
+| `SignatureVerifier`               | Checks approvals: wallets, wallets that are contracts themselves (ERC-1271), and passkeys on the P-256 curve            |
 | `Settlement`                      | Invoices, payments, receipts and the fee                                                                                |
 | `PayAddress`                      | The address of one invoice. It exists only once money has arrived, and can pass it on only through `Settlement`         |
 | `FxDesk`                          | Settles a provider's signed offer: both currencies or neither, within a limit around the reference price                |
@@ -41,12 +49,18 @@ None of them can be upgraded. A new version means new contracts and moving over.
 
 ## The life of a payment
 
+The example is the payment from the [tour](TOUR.md#paying-aldermoor-instruments-in-ireland): 8,500 Singapore dollars out of a
+euro balance. The numbers in the drawing are those of the list.
+
+![A payment in five steps between four parties. Tobias prepares, the server works out rate, fee and approvals, Maeve and Inés sign what their own browsers have read out of the order, the server adds the best offer and sends one transaction, in which the account checks, FxDesk exchanges and Settlement pays. What really happened goes back to the server, which books it only now.](diagrams/payment.svg)
+
 1. **Prepare.** The API works out fee, rate, approvals and warnings, and stores an order: an EIP-712 message with payee,
    amount, the most that may leave the account, the first and last moment it is valid, and a random number.
 2. **Approve.** The browser computes the hash and the words from that message by itself (`core/orders`) and refuses if the
    server asks for another signature. A passkey, a wallet or a key kept by Payvoy signs the hash.
-3. **Send.** Once enough approvals are there and the day has come, the API asks the providers for offers if a conversion is
-   needed, takes the best one, and sends the transaction. Anybody else could send it too: only the signatures count.
+3. **Send.** Once enough approvals are there and the day has come, the API sends the transaction. If a conversion is needed,
+   it first works out what each liquidity provider's terms give at the rate of that moment, takes the best offer and signs it
+   with the key of that provider, which the server keeps. Anybody could send the transaction: only the signatures count.
 4. **Check.** `CompanyAccount.pay` checks dates, that the order is new, every signature and its right, the number of
    approvals, and the most that may leave. `Settlement` checks both sides against the block list, moves the money, takes
    the fee and issues the receipt.
@@ -74,12 +88,16 @@ again; a paid line cannot be paid a second time. `stopOrder` ends the rest.
 
 ## Escrow
 
+![The states of a milestone: planned, funded, in review, in dispute and settled. Solid arrows are steps somebody signs, dashed ones happen when time has run out. Settled means that the seller is paid, that both get a share, or that the money goes back to the buyer.](diagrams/escrow.svg)
+
 A milestone is planned, funded, handed in and settled, with a dispute as the detour. Each wait has an end that anybody can
 trigger: the buyer's silence is acceptance, a missed date lets the buyer take the money back, the arbiter's silence brings
 the split agreed at the start. A side that cannot receive the coin has its share kept for it, and the other side is paid
 all the same.
 
 ## Public and private
+
+![Three columns. Private in the database: an invoice, a payroll list and the record of events. Public on the chain: one fingerprint for each of them. Shown to whoever needs it: an extract of the invoice with two open fields, one payslip, one entry of the record. What is shown leads to the same fingerprint again, and the rest stays closed.](diagrams/proofs.svg)
 
 - **Documents** (invoices, deals, escrow papers) stay in the database. The chain gets one hash. Each field has a salt of
   its own, so nobody can guess a small document from its hash, and one field can be shown and checked while the others stay
@@ -104,6 +122,19 @@ Every event is stored with the hash of the one before it. A job builds a Merkle 
 root with its range to `AuditAnchor`, which refuses gaps. Customers appear as "A company" or "A person", because an entry
 can never be edited. The page works out an entry's path to the root in the browser, and names the contract call with which
 anybody can ask the chain about that root.
+
+## The database
+
+![Three columns. Prepared by people and programs: the company, money out, money in and escrow. Signed by approvers: orders and their approvals. Settled, written only from what a block says: events, receipts, the ledger, conversions and more. Kept alongside: the public record, and what the service needs to run.](diagrams/data.svg)
+
+These are all 34 tables. An arrow means that a row names an order, and an indented table belongs to the one above it. Most
+rows also name the organization they belong to, which is not drawn.
+
+The columns follow a payment. Somebody prepares a bill, a pay run or an invoice, an order collects the approvals, and the
+indexer writes down what a block says about it. The indexer is also the only code that marks bills, invoices, pay lines and
+milestones as paid, so no request can claim a payment the chain does not know.
+
+Docker runs PostgreSQL. In development and in the tests, the same schema runs in PGlite inside the API process.
 
 ## Money and time
 

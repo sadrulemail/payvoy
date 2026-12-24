@@ -5,6 +5,11 @@ for business payments in stablecoins: supplier bills, payroll, escrow with miles
 receipts. A company's money sits in a smart account of its own. Payvoy prepares the payments and sends the transactions;
 the account pays only what enough of the company's own people have signed.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-dark.png" />
+  <img src="docs/screenshots/home.png" alt="Home page of Payvoy after a payment: euros left an account in Dublin, pesos arrived in Oaxaca, and the receipt carries a violet postmark with date and block number" />
+</picture>
+
 It is made for:
 
 | Who                           | What they do here                                                                                                |
@@ -17,6 +22,41 @@ It is made for:
 | **Programs and AI agents**    | Pay within a mandate that the contract enforces, pay invoices over HTTP (x402), use the books through MCP        |
 | **The platform operator**     | Checks sign-ups and names that resemble one on a sanctions list, watches the system                              |
 | **Anyone, no account**        | Check a receipt, an invoice or a payslip against the chain, read the public record                               |
+
+## Look inside
+
+<table>
+  <tr valign="top">
+    <td width="50%"><img src="docs/screenshots/overview.png" alt="Home page of a company with a to-do list on the left and balances in three currencies on the right" /><br /><sub><b>The day begins with a list.</b> Approvals, bills and escrow steps that wait for you.</sub></td>
+    <td width="50%"><img src="docs/screenshots/approve.png" alt="Order to approve with a yellow warning and the words the browser read out of the order" /><br /><sub><b>What you sign, in words.</b> Your own browser reads them out of the order. A new address brings a warning and takes one approval more.</sub></td>
+  </tr>
+  <tr valign="top">
+    <td><img src="docs/screenshots/changed-address.png" alt="Bill from a known supplier with a warning that the payment address has changed" /><br /><sub><b>A bill that looks wrong.</b> The supplier is known, the address is not.</sub></td>
+    <td><img src="docs/screenshots/pay-run.png" alt="Payroll with five of five payments stamped, each with a receipt and a payslip" /><br /><sub><b>Payroll in one order.</b> Five people, four currencies, and a receipt for every line.</sub></td>
+  </tr>
+  <tr valign="top">
+    <td><img src="docs/screenshots/escrow.png" alt="Escrow deal with a bar that shows half of the money paid out, and two settled milestones, the first with its postmark" /><br /><sub><b>Escrow by milestones.</b> What is paid, what is still held, and whose move it is.</sub></td>
+    <td><img src="docs/screenshots/convert.png" alt="Exchange of 25,000 euros into Singapore dollars with two offers and a chart of the rate" /><br /><sub><b>Exchange.</b> Every offer side by side, and the amount below which the contract refuses.</sub></td>
+  </tr>
+  <tr valign="top">
+    <td><img src="docs/screenshots/invoice.png" alt="Invoice with lines on the left, and payment link, QR code and its own address on the right" /><br /><sub><b>An invoice with an address of its own.</b> Money sent there settles it, from wherever it comes.</sub></td>
+    <td><img src="docs/screenshots/payslip-proof.png" alt="Page that checks a payslip file: net pay, line and receipt all confirmed" /><br /><sub><b>A proof for anybody.</b> A payslip checked against the chain, without an account and without a word about colleagues.</sub></td>
+  </tr>
+  <tr valign="top">
+    <td><img src="docs/screenshots/agents.png" alt="An agent called Freight desk with a weekly limit, what is left of it, and its payments" /><br /><sub><b>An agent on a leash.</b> Its limits are kept by the contract, whatever the program is told.</sub></td>
+    <td><img src="docs/screenshots/public-record.png" alt="Dialog of the public record with three green ticks above the text of one entry" /><br /><sub><b>The public record.</b> Every entry can be proven against the chain. No customer is named in it.</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr valign="top">
+    <td width="33%"><img src="docs/screenshots/phone-approve.png" alt="Order to approve on a phone, with the warning about a new address" /><br /><sub><b>Approving</b> on a phone</sub></td>
+    <td width="33%"><img src="docs/screenshots/phone-pay.png" alt="Payment page of an invoice on a phone with a QR code" /><br /><sub><b>Paying</b> an invoice from its link</sub></td>
+    <td width="33%"><img src="docs/screenshots/phone-payslips.png" alt="Payslip on a phone with a postmark" /><br /><sub><b>A payslip,</b> stamped by the chain</sub></td>
+  </tr>
+</table>
+
+[docs/TOUR.md](docs/TOUR.md) shows all pages, person by person.
 
 ## Start it
 
@@ -74,6 +114,17 @@ people will open. Passkeys belong to that address: one made on `localhost` does 
    there are amounts, addresses and a random number, but no names and no texts.
 6. **No cost for the network.** Payvoy sends the transactions and pays for them. Its fee is 0.1% on top of a payment, 25
    dollars at most.
+
+### The parts
+
+![Three layers. On your devices: people, programs and anybody who checks a receipt. On Payvoy's server: web app and API, sender, keeper, indexer and PostgreSQL. On the chain: the company's account with the contracts it calls. Signed orders go down, what really happened comes back up, and one line leads past the server.](docs/diagrams/overview.svg)
+
+Approval keys stay with people, unless they let Payvoy keep one. The server prepares orders, carries them once they are
+signed, and keeps the books. The contracts check every signature and every limit themselves, and move the money. Nothing
+counts as paid until it has been read back from a block.
+
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the other drawings: a payment step by step, the contracts, the escrow, the
+proofs and the database.
 
 ## What is in the box
 

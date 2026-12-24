@@ -53,6 +53,15 @@
 | Containers               | Unprivileged users and no capabilities for API and web; the database cannot be reached from outside                                                                                                           |
 | Lost or rewritten blocks | Payvoy stops everything as soon as the block it read last is not there any more                                                                                                                               |
 
+Two of these measures, as people see them:
+
+<table>
+  <tr valign="top">
+    <td width="50%"><img src="screenshots/approve.png" alt="Order to approve with a yellow warning, the words the browser read out of the order, and 0 of 2 approvals" /><br /><sub><b>What is signed.</b> The words and the fingerprint were worked out by the browser. The address is new, so there is a warning, and it takes two approvals and not one.</sub></td>
+    <td width="50%"><img src="screenshots/changed-address.png" alt="Bill from a known supplier with a warning that the payment address has changed" /><br /><sub><b>Changed payment details.</b> The name is in the address book with another address. The warning says so before anybody can pay.</sub></td>
+  </tr>
+</table>
+
 ## Checks done so far
 
 - **Contracts:** 104 Foundry tests, with fuzzing (512 runs) and three invariants (64 runs of 60 calls): escrow holds
