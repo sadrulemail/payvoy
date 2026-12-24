@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+pnpm-lock.yaml
+contracts/lib
+contracts/out
+contracts/cache
+apps/api/src/chain/artifacts.ts
+docs/screenshots
+*.sol
+apps/api/data

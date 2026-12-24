@@ -1,0 +1,35 @@
+{
+  "name": "@payvoy/core",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shared rules of Payvoy: order hashes, approval limits, invoices and receipts, exchange maths, bank file formats and hash chains. Runs in the browser and on the server.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@noble/curves": "^2.4.0",
+    "@noble/hashes": "^2.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2",
+    "viem": "^2.58.10"
+  }
+}

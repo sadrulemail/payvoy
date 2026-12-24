@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.09">
+  <CstmrCdtTrfInitn>
+    <GrpHdr>
+      <MsgId>ALD-2027-01-08</MsgId>
+      <CreDtTm>2026-12-23T09:00:00Z</CreDtTm>
+      <NbOfTxs>2</NbOfTxs>
+      <InitgPty><Nm>Aldermoor Instruments Ltd</Nm></InitgPty>
+    </GrpHdr>
+    <PmtInf>
+      <PmtInfId>ALD-2027-01-08-1</PmtInfId>
+      <PmtMtd>TRF</PmtMtd>
+      <ReqdExctnDt><Dt>2027-01-08</Dt></ReqdExctnDt>
+      <Dbtr><Nm>Aldermoor Instruments Ltd</Nm></Dbtr>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>ALD-1</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">1240.00</InstdAmt></Amt>
+        <Cdtr><Nm>Nordwind Freight GmbH</Nm><PstlAdr><Ctry>DE</Ctry></PstlAdr></Cdtr>
+        <RmtInf><Ustrd>NW-24518</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>ALD-2</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="USD">875.50</InstdAmt></Amt>
+        <Cdtr><Nm>Daniel Osei</Nm><PstlAdr><Ctry>GH</Ctry></PstlAdr></Cdtr>
+        <CdtrAcct><Id><Othr><Id>0xa4f3160e8b2dc759037ae4c11f96b58d2e70cb31</Id></Othr></Id></CdtrAcct>
+        <RmtInf><Ustrd>Travel costs November</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+    </PmtInf>
+  </CstmrCdtTrfInitn>
+</Document>

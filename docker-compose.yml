@@ -1,0 +1,109 @@
+# Full stack: PostgreSQL, a local Anvil chain, the API and the web app behind nginx.
+#   pnpm env:init            # once: creates .env with random secrets
+#   docker compose up --build
+#   open http://localhost:8880
+# Port taken? Set WEB_HOST_PORT / ANVIL_HOST_PORT, and STACK_PUBLIC_URL to the URL people will open.
+# For a real network, drop the anvil service and set CHAIN_RPC_URL, CHAIN_ID, CHAIN_NAME, CHAIN_PRIVATE_KEY, COINS and
+# CONTRACTS (or CHAIN_AUTO_DEPLOY=true once), and turn SEED_DEMO_DATA, DEMO_MODE and HOSTED_KEYS off.
+name: payvoy
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: payvoy
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run `pnpm env:init` to create .env first}
+      POSTGRES_DB: payvoy
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U payvoy -d payvoy']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:stable
+    user: root
+    entrypoint: ['sh', '/anvil.sh']
+    init: true
+    tmpfs:
+      - /run/anvil
+    volumes:
+      - ./docker/anvil.sh:/anvil.sh:ro
+      - anvil-data:/data
+    # Time to save the chain once more.
+    stop_grace_period: 20s
+    ports:
+      - '127.0.0.1:${ANVIL_HOST_PORT:-8554}:8545'
+    healthcheck:
+      test: ['CMD', 'cast', 'block-number', '--rpc-url', 'http://127.0.0.1:8545']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      target: api
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgres://payvoy:${POSTGRES_PASSWORD}@postgres:5432/payvoy
+      JWT_SECRET: ${JWT_SECRET:?run `pnpm env:init` to create .env first}
+      JWT_TTL: ${JWT_TTL:-8h}
+      KEY_ENCRYPTION_KEY: ${KEY_ENCRYPTION_KEY:?run `pnpm env:init` to create .env first}
+      HOSTED_KEYS: ${HOSTED_KEYS:-true}
+      PUBLIC_URL: ${STACK_PUBLIC_URL:-http://localhost:8880}
+      CORS_ORIGINS: ${STACK_PUBLIC_URL:-http://localhost:8880}
+      TRUST_PROXY: ${STACK_PROXY_HOPS:-1}
+      CHAIN_RPC_URL: http://anvil:8545
+      CHAIN_ID: '31337'
+      CHAIN_NAME: Payvoy Demo Chain
+      # Anvil's public test key by default: local chains only.
+      CHAIN_PRIVATE_KEY: ${CHAIN_PRIVATE_KEY:-0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80}
+      CHAIN_AUTO_DEPLOY: 'true'
+      CHAIN_EXPLORER_URL: ${CHAIN_EXPLORER_URL:-}
+      FEE_BPS: ${FEE_BPS:-10}
+      FEE_CAP_USD: ${FEE_CAP_USD:-25}
+      FX_MAX_SPREAD_BPS: ${FX_MAX_SPREAD_BPS:-100}
+      LIVE_RATES: ${LIVE_RATES:-false}
+      KEEPER_INTERVAL_SECONDS: ${KEEPER_INTERVAL_SECONDS:-5}
+      ANCHOR_INTERVAL_SECONDS: ${ANCHOR_INTERVAL_SECONDS:-60}
+      ANCHOR_MAX_EVENTS: ${ANCHOR_MAX_EVENTS:-1000}
+      WEBHOOK_INTERVAL_SECONDS: ${WEBHOOK_INTERVAL_SECONDS:-5}
+      # Customers can add webhooks here, so they never reach the stack's own network, whatever .env says.
+      WEBHOOK_ALLOW_INTERNAL: 'false'
+      RATE_LIMIT_LOGIN: ${RATE_LIMIT_LOGIN:-10}
+      RATE_LIMIT_PUBLIC: ${RATE_LIMIT_PUBLIC:-120}
+      RATE_LIMIT_DEFAULT: ${RATE_LIMIT_DEFAULT:-600}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      DEMO_MODE: ${DEMO_MODE:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      anvil:
+        condition: service_healthy
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      target: web
+    ports:
+      # This computer only, because the demo accounts have a public password. WEB_HOST_BIND=0.0.0.0 opens it up.
+      - '${WEB_HOST_BIND:-127.0.0.1}:${WEB_HOST_PORT:-8880}:8080'
+    depends_on:
+      api:
+        condition: service_healthy
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  anvil-data:

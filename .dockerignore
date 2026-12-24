@@ -1,0 +1,16 @@
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+.git
+.github
+.env
+.env.*
+!.env.example
+**/data
+**/.chain
+docs
+contracts/out
+contracts/cache
+contracts/lib
+*.log

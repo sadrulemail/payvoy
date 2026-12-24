@@ -1,0 +1,39 @@
+{
+  "name": "payvoy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cross-border business payments in stablecoins: approvals checked on-chain, milestone escrow, payroll, automatic currency conversion, and invoices and receipts anyone can verify.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "pnpm --filter @payvoy/core build && pnpm --filter @payvoy/api --filter @payvoy/web build",
+    "build:core": "pnpm --filter @payvoy/core build",
+    "dev": "pnpm build:core && pnpm --parallel --filter @payvoy/api --filter @payvoy/web dev",
+    "seed": "pnpm --filter @payvoy/api seed",
+    "leave": "pnpm build:core && pnpm --filter @payvoy/api leave",
+    "test": "pnpm -r test",
+    "test:contracts": "node scripts/forge.mjs test -vv",
+    "typecheck": "pnpm build:core && pnpm --filter @payvoy/api build && pnpm -r typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "chain": "node scripts/chain.mjs",
+    "contracts:build": "node scripts/forge.mjs build && node scripts/export-artifact.mjs",
+    "env:init": "node scripts/init-env.mjs",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm test:contracts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.18.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

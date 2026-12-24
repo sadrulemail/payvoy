@@ -1,0 +1,213 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+@import '@fontsource-variable/atkinson-hyperlegible-mono/wght.css';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/*
+ * A post office counter. Two colours carry meaning, and nothing else uses them:
+ *   counter yellow (brand): your move. Main buttons, and everything that waits for somebody.
+ *   stamp violet (stamp):   settled on the chain. Postmarks, receipts and proofs.
+ * The rest is ink on paper. Green and red only judge a check.
+ */
+:root {
+  color-scheme: light;
+  --paper: #f4f3f8;
+  --surface: #ffffff;
+  --sunken: #ebe9f2;
+  --ink: #1f1a2e;
+  --muted: #5f5972;
+  --line: #d9d5e4;
+  /* Outlines of things to fill in or press: at least 3:1 against what is around them. */
+  --edge: #8f88a1;
+  --brand: #ffce1f;
+  --brand-hover: #f2bd00;
+  --brand-soft: #fff0b8;
+  --on-brand: #1f1a2e;
+  --on-brand-soft: #4f3c00;
+  --stamp: #57308c;
+  --stamp-soft: #eee7f8;
+  --ok: #13633c;
+  --ok-soft: #ddf2e5;
+  --stop: #a8142e;
+  --stop-soft: #fde5e8;
+  --rail: #1f1a2e;
+  --series-in: #6b3fb0;
+  --series-out: #b87a00;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #121018;
+  --surface: #1b1824;
+  --sunken: #262133;
+  --ink: #eeeaf6;
+  --muted: #a9a2bb;
+  --line: #383148;
+  --edge: #736b88;
+  --brand: #ffd02b;
+  --brand-hover: #ffdd66;
+  --brand-soft: #3b3010;
+  --on-brand: #1f1a2e;
+  --on-brand-soft: #ffe08a;
+  --stamp: #c4aaf6;
+  --stamp-soft: #2d2344;
+  --ok: #7fd3a4;
+  --ok-soft: #14301f;
+  --stop: #ff9aa7;
+  --stop-soft: #431923;
+  --rail: #0c0a11;
+  --series-in: #a583ea;
+  --series-out: #c98a00;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+  --color-on-brand-soft: var(--on-brand-soft);
+  --color-stamp: var(--stamp);
+  --color-stamp-soft: var(--stamp-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-stop: var(--stop);
+  --color-stop-soft: var(--stop-soft);
+  --color-rail: var(--rail);
+  --font-sans: 'Atkinson Hyperlegible Next Variable', 'Noto Sans', system-ui, sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+  button,
+  summary,
+  [role='tab'] {
+    cursor: pointer;
+  }
+}
+
+@utility head {
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+}
+
+/* Money, in columns that line up. */
+@utility figures {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* References, addresses and fingerprints. In this typeface no two characters look alike. */
+@utility serial {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+@utility prose-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--brand-hover);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  &:hover {
+    background: var(--brand-soft);
+    color: var(--ink);
+  }
+}
+
+/* ---------------------------------------------------------------- the payment slip */
+
+/* The edge between the receipt and the payment part: a line of punched holes to tear along. */
+.perforation {
+  background-image: radial-gradient(circle, var(--paper) 2.6px, transparent 3px);
+  background-size: 11px 11px;
+  background-position: center;
+}
+.perforation-y {
+  width: 11px;
+  background-repeat: repeat-y;
+}
+.perforation-x {
+  height: 11px;
+  background-repeat: repeat-x;
+}
+
+/* While it comes down, the stamp is larger than its place. A phone would zoom out to show all of it. */
+#root {
+  overflow-x: clip;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The stamp comes down once, when a payment has settled. */
+  .stamp-in {
+    animation: stamp 0.34s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  }
+  .rise {
+    animation: rise 0.28s ease-out both;
+  }
+  .pulse {
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    scale: 1.7;
+  }
+  60% {
+    opacity: 1;
+    scale: 0.96;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+}
